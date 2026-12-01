@@ -1,0 +1,5 @@
+node_modules/
+exe/dist/
+exe/app/
+exe/test/*.png
+exe/test/*.pdf

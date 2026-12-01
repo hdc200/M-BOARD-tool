@@ -1,0 +1,62 @@
+{
+  "name": "mboard-tool",
+  "productName": "MboardTool",
+  "version": "1.1.0",
+  "description": "엠보드 업무도구",
+  "main": "main.js",
+  "author": "Mboard",
+  "build": {
+    "appId": "com.mboard.tool",
+    "productName": "MboardTool",
+    "files": [
+      "main.js",
+      "preload.js",
+      "icon.ico",
+      "app/**"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signAndEditExecutable": false,
+      "icon": "build/icon.ico"
+    },
+    "portable": {
+      "artifactName": "MboardTool_V1-1.exe"
+    },
+    "directories": {
+      "output": "dist"
+    },
+    "afterPack": "./afterPack.js",
+    "nsis": {
+      "artifactName": "MboardTool_V1-1_Setup.exe",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "엠보드 업무도구",
+      "uninstallDisplayName": "엠보드 업무도구",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
+      "language": "1042",
+      "installerLanguages": [
+        "ko_KR"
+      ],
+      "unicode": true
+    }
+  },
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8",
+    "pe-library": "^2.0.3",
+    "playwright": "1.49",
+    "resedit": "^2.0.3"
+  }
+}

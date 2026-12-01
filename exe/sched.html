@@ -1,0 +1,308 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>일정관리</title>
+<style>
+:root{--bg:#eef1f3;--sheet:#fff;--ink:#1b2328;--muted:#5f6b73;--line:#d3d9de;--line-strong:#9aa6ae;--accent:#1f5b70;--accent-soft:#e1edf1;--warn:#a2451c;--ok:#2f6b3a;--field:#f7f9fa;--sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;--r:8px;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#12171a;--sheet:#1a2125;--ink:#e3e8eb;--muted:#9aa6ad;--line:#2d373d;--line-strong:#4c5961;--accent:#6fb3c9;--accent-soft:#1d3139;--warn:#e3895f;--ok:#7fc08a;--field:#151b1f;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--sheet);border-radius:var(--r);padding:6px 12px;min-height:34px}
+button:hover{border-color:var(--line-strong)}
+button.pri{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.del{color:var(--warn)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{padding:16px 20px 28px;max-width:1500px;margin:0 auto}
+.head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.head h1{font-size:20px;margin:0 6px 0 0}
+.head .sub{color:var(--muted);font-size:12.5px}
+.sp{flex:1}
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.mon{display:flex;align-items:center;gap:4px}
+.mon b{font-size:17px;min-width:118px;text-align:center}
+.mon button{min-width:34px;padding:4px 8px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:32px}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.bar input[type=search]{border:1px solid var(--line);border-radius:var(--r);padding:6px 10px;min-height:34px;width:220px;background:var(--field)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chip{border-radius:999px;padding:3px 11px;min-height:30px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.chip[aria-pressed=true]{border-color:var(--c,var(--accent));color:var(--c,var(--accent));background:color-mix(in srgb,var(--c,var(--accent)) 12%,transparent)}
+.chip i{font-style:normal;font-weight:400;margin-left:4px;opacity:.8}
+label.ck{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--muted)}
+.note{background:#fff7e6;border:1px solid #f1d39b;color:#7a4b00;border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.note button{margin-left:8px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;align-items:start}
+@media (max-width:1100px){.main{grid-template-columns:1fr}}
+.cal{background:var(--sheet);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.cal table{width:100%;border-collapse:collapse;table-layout:fixed}
+.cal th{font-size:12px;color:var(--muted);font-weight:600;padding:6px 0;border-bottom:1px solid var(--line)}
+.cal th:first-child,.cal td:first-child .dn{color:#c0392b}.cal th:last-child,.cal td:last-child .dn{color:#2463b0}
+.cal td{vertical-align:top;height:118px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:4px 5px;cursor:pointer}
+.cal td:last-child{border-right:0}
+.cal td.out{background:color-mix(in srgb,var(--bg) 55%,transparent);cursor:default}
+.cal td.sel{box-shadow:inset 0 0 0 2px var(--accent)}
+.cal td:hover:not(.out){background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
+.dn{font-size:12.5px;font-weight:700;display:inline-block;min-width:22px;height:22px;line-height:22px;text-align:center;border-radius:11px}
+td.today .dn{background:var(--accent);color:#fff!important}
+.ev{display:flex;align-items:center;gap:4px;font-size:11.5px;line-height:1.35;padding:1px 4px;border-radius:5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:color-mix(in srgb,var(--c) 11%,transparent);color:var(--ink);border:0;width:100%;text-align:left;min-height:0}
+.ev::before{content:"";flex:none;width:6px;height:6px;border-radius:3px;background:var(--c)}
+.ev span{overflow:hidden;text-overflow:ellipsis}
+.more{font-size:11.5px;color:var(--muted);padding:1px 4px}
+.side{background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:12px 14px;position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto}
+.side h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.item{border-top:1px solid var(--line);padding:9px 0;cursor:pointer}
+.item:first-of-type{border-top:0}
+.item:hover .t{color:var(--accent)}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:1px 8px;border-radius:999px;color:var(--c);background:color-mix(in srgb,var(--c) 13%,transparent);margin-right:6px}
+.item .t{font-weight:600;overflow-wrap:anywhere}
+.item small{display:block;color:var(--muted);overflow-wrap:anywhere}
+.list{background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:4px 14px}
+.list .day{font-weight:700;padding:10px 0 2px;border-top:1px solid var(--line);margin-top:4px}
+.list .day:first-child{border-top:0}
+.list .day.today{color:var(--accent)}
+.empty{color:var(--muted);padding:18px 4px}
+.dlg{position:fixed;inset:0;background:rgba(10,16,20,.42);display:flex;align-items:flex-start;justify-content:center;padding:6vh 16px;z-index:50;overflow:auto}
+.dlg[hidden]{display:none}
+.dlg .in{background:var(--sheet);border-radius:14px;max-width:560px;width:100%;padding:18px 20px;box-shadow:0 18px 48px rgba(0,0,0,.25)}
+.dlg h3{margin:0 0 10px;font-size:17px}
+.kv{display:grid;grid-template-columns:76px 1fr;gap:5px 10px;font-size:13.5px;margin:10px 0}
+.kv dt{color:var(--muted)}.kv dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.f{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+.f label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--muted);min-width:0}
+.f label.w{grid-column:1/-1}
+.f input,.f select,.f textarea{width:100%;min-width:0;border:1px solid var(--line);border-radius:var(--r);padding:7px 9px;background:var(--field);color:var(--ink);font-size:14px}
+.f textarea{min-height:64px;resize:vertical}
+.f .tm{display:flex;gap:6px}.f .tm input{flex:1;min-width:0;width:auto}.f input[type=checkbox]{width:auto}
+.st{min-height:20px;font-size:13px;color:var(--warn);margin-top:8px;white-space:pre-wrap}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1b2328;color:#fff;padding:9px 16px;border-radius:10px;font-size:13.5px;z-index:60}
+.ro{font-size:12px;color:var(--muted)}
+.load{color:var(--muted);font-size:12.5px}
+</style></head><body>
+<div class="wrap">
+  <div class="head"><h1>일정관리</h1><span class="sub">ERP 그룹웨어 「일정 공유」와 같은 일정입니다. 현장·사내일정·외근·외부업무는 여기서 바로 등록·수정할 수 있습니다.</span><span class="sp"></span>
+    <button type="button" id="bRef" title="ERP에서 다시 불러오기">↻ 새로고침</button><button type="button" class="pri" id="bAdd">+ 일정 등록</button></div>
+  <div class="note" id="noErp" hidden></div>
+  <div class="bar">
+    <div class="mon"><button type="button" id="bPrev" aria-label="이전 달">‹</button><b id="monT">-</b><button type="button" id="bNext" aria-label="다음 달">›</button><button type="button" id="bToday">오늘</button></div>
+    <div class="seg" role="group" aria-label="보기"><button type="button" data-v="month" aria-pressed="true">월간</button><button type="button" data-v="list" aria-pressed="false">목록</button></div>
+    <input type="search" id="q" placeholder="제목·현장·담당·비고 찾기" aria-label="일정 찾기">
+    <label class="ck"><input type="checkbox" id="onlyMb"> 엠보드만</label>
+    <label class="ck"><input type="checkbox" id="onlyMe"> 내 일정만</label>
+    <span class="sp"></span><span class="load" id="load"></span>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="main" id="main">
+    <div id="view"></div>
+    <aside class="side" id="side" aria-live="polite"></aside>
+  </div>
+</div>
+<div class="dlg" id="dv" hidden role="dialog" aria-modal="true" aria-labelledby="dvT"><div class="in"><h3 id="dvT"></h3><div id="dvB"></div>
+  <div class="row"><button type="button" id="dvLink">ERP에서 보기</button><span class="sp"></span><button type="button" class="del" id="dvDel">삭제</button><button type="button" id="dvEdit">수정</button><button type="button" id="dvX">닫기</button></div><div class="st" id="dvSt" role="status"></div></div></div>
+<div class="dlg" id="df" hidden role="dialog" aria-modal="true" aria-labelledby="dfT"><div class="in"><h3 id="dfT">일정 등록</h3>
+  <form id="fm" class="f" autocomplete="off">
+    <label>구분<select id="fType"></select></label>
+    <label>담당<input id="fOwner" maxlength="60"></label>
+    <label class="w">제목<input id="fTitle" required maxlength="200" placeholder="예: 마포 도잠 사무실 실측"></label>
+    <label class="w ck" style="flex-direction:row;align-items:center;gap:6px;color:var(--ink)"><input type="checkbox" id="fAll"> 종일</label>
+    <label>시작<span class="tm"><input type="date" id="fSd" required><input type="time" id="fSt" step="600"></span></label>
+    <label>종료<span class="tm"><input type="date" id="fEd" required><input type="time" id="fEt" step="600"></span></label>
+    <label>부서<input id="fDept" maxlength="60"></label>
+    <label>장소<input id="fLoc" maxlength="200"></label>
+    <label class="w">현장인원<input id="fWork" maxlength="200" placeholder="예: 이관종, 김철수"></label>
+    <label class="w">비고<textarea id="fNote" maxlength="2000"></textarea></label>
+  </form>
+  <div class="row"><button type="button" id="fWo" title="2번 작업지시서의 현장명·납기일·현장주소·오더번호로 채웁니다">작업지시서에서 가져오기</button><span class="sp"></span><button type="button" id="fX">취소</button><button type="button" class="pri" id="fGo">ERP에 저장</button></div>
+  <div class="st" id="fSt2" role="status"></div></div></div>
+<div class="toast" id="toast" hidden role="status"></div>
+<script>
+(function(){
+var P=window.parent,E=P&&P.MBERP;
+var TYPES=['출고','시공','납품','현장','연차','사내일정','법인차량','외근','외부업무'];
+var MANUAL=['현장','사내일정','외근','외부업무'];
+var COL={출고:'#0369a1',시공:'#ea580c',납품:'#be123c',현장:'#2563eb',연차:'#15803d',사내일정:'#6b7280',법인차량:'#0d9488',외근:'#7c3aed',외부업무:'#d97706'};
+var SRC={SHIPPING:'출고지시 연동',CONSTRUCTION:'작업지시 연동',DELIVERY:'작업지시 연동',LEAVE:'연차 승인 연동',VEHICLE:'배차현황 연동',MANUAL:'직접 등록'};
+var WD=['일','월','화','수','목','금','토'];
+var $=function(id){return document.getElementById(id);};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});};
+var p2=function(n){return String(n).padStart(2,'0');};
+var ymd=function(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());};
+var TODAY=ymd(new Date());
+var KEY='mboard-sched-ui';
+var ui={y:new Date().getFullYear(),m:new Date().getMonth(),v:'month',types:[],mb:false,me:false};
+try{var sv=JSON.parse(localStorage.getItem(KEY)||'{}');if(sv.v)ui.v=sv.v;if(Array.isArray(sv.types))ui.types=sv.types;ui.mb=!!sv.mb;ui.me=!!sv.me;}catch(e){}
+function keep(){try{localStorage.setItem(KEY,JSON.stringify({v:ui.v,types:ui.types,mb:ui.mb,me:ui.me}));}catch(e){}}
+var EV=[],sel=TODAY,me={name:'',dept:''},busy=false,loadedKey='',cur=null,editing=null;
+function toast(t){var el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){el.hidden=true;},2400);}
+function range(){var a=new Date(ui.y,ui.m,1),b=new Date(ui.y,ui.m+1,0);return {from:ymd(a),to:ymd(b),days:b.getDate(),first:a.getDay()};}
+function dlab(s){var d=new Date(s+'T00:00:00');return (d.getMonth()+1)+'월 '+d.getDate()+'일 ('+WD[d.getDay()]+')';}
+function when(e){var t=e.startDate===e.endDate?'':e.startDate+' ~ '+e.endDate+' ';
+  if(!e.allDay&&e.startTime&&e.endTime)return e.startDate===e.endDate?e.startTime+' ~ '+e.endTime:e.startDate+' '+e.startTime+' ~ '+e.endDate+' '+e.endTime;
+  return t?t+'종일':'종일';}
+function erpOk(){try{return !!(P.HDC_erpOk&&P.HDC_erpOk());}catch(e){return false;}}
+
+function noErp(){
+  var n=$('noErp');
+  if(!E){n.hidden=false;n.innerHTML='일정관리는 <b>엠보드 업무도구 프로그램(exe)</b>에서 ERP에 로그인해야 쓸 수 있습니다.';return true;}
+  if(!erpOk()){n.hidden=false;n.innerHTML='ERP에 연결되어 있지 않아 일정공유를 불러올 수 없습니다.<button type="button" id="bLogin">ERP 로그인</button>';
+    $('bLogin').onclick=function(){try{P.document.getElementById('erpDot').click();}catch(e){}};return true;}
+  n.hidden=true;return false;
+}
+async function load(force){
+  var r=range(),k=r.from+'|'+r.to;
+  if(noErp()){EV=[];render();return;}
+  if(busy)return;busy=true;$('load').textContent='ERP에서 불러오는 중…';
+  try{
+    if(!me.name){try{var a=await E.get('/api/admin/access/me');a=(a&&a.access)||{};me={name:a.name||'',dept:a.departmentName||''};}catch(e){}}
+    var j=await E.cal('GET','/api/groupware/calendar-events?from='+r.from+'&to='+r.to);
+    EV=((j&&j.events)||[]).filter(function(e){return e&&e.startDate;});loadedKey=k;
+    $('load').textContent='불러옴 '+new Date().toTimeString().slice(0,5)+' · '+EV.length+'건';
+  }catch(e){$('load').textContent='불러오지 못했습니다: '+(e.message||e);}
+  busy=false;render();
+}
+function filtered(){
+  var q=$('q').value.trim().toLowerCase();
+  return EV.filter(function(e){
+    if(ui.types.length&&ui.types.indexOf(e.eventType)<0)return false;
+    if(ui.mb&&!/엠보드/.test([e.title,e.location,e.note].join(' ')))return false;
+    if(ui.me&&me.name&&e.ownerName!==me.name&&!(e.fieldWorkers||'').includes(me.name))return false;
+    if(q&&![e.title,e.ownerName,e.deptName,e.location,e.fieldWorkers,e.note].some(function(x){return String(x||'').toLowerCase().indexOf(q)>=0;}))return false;
+    return true;});
+}
+function order(a,b){var x=TYPES.indexOf(a.eventType),y=TYPES.indexOf(b.eventType);return (a.allDay===b.allDay?0:a.allDay?-1:1)||String(a.startTime||'').localeCompare(String(b.startTime||''))||x-y||String(a.title).localeCompare(String(b.title));}
+function byDay(list){var r=range(),m={};list.forEach(function(e){var s=e.startDate<r.from?r.from:e.startDate,t=e.endDate&&e.endDate>s?e.endDate:s;if(t>r.to)t=r.to;
+  var d=new Date(s+'T00:00:00'),i=0;while(ymd(d)<=t&&i<62){var k=ymd(d);(m[k]=m[k]||[]).push(e);d.setDate(d.getDate()+1);i++;}});
+  Object.keys(m).forEach(function(k){m[k].sort(order);});return m;}
+function chips(){
+  var c={};EV.forEach(function(e){c[e.eventType]=(c[e.eventType]||0)+1;});
+  $('chips').innerHTML='<button type="button" class="chip" data-t="" aria-pressed="'+(!ui.types.length)+'">전체<i>'+EV.length+'</i></button>'+
+    TYPES.map(function(t){return '<button type="button" class="chip" style="--c:'+COL[t]+'" data-t="'+t+'" aria-pressed="'+(ui.types.indexOf(t)>=0)+'">'+t+'<i>'+(c[t]||0)+'</i></button>';}).join('');
+}
+function chip(e,full){return '<button type="button" class="ev" style="--c:'+(COL[e.eventType]||'#6b7280')+'" data-id="'+esc(e.id)+'" title="'+esc(e.eventType+' · '+e.title+(e.location?' · '+e.location:'')+' · '+when(e))+'"><span>'+(full?'':(!e.allDay&&e.startTime?e.startTime+' ':''))+esc(e.title)+'</span></button>';}
+function itemHTML(e){return '<div class="item" data-id="'+esc(e.id)+'"><div class="t"><span class="badge" style="--c:'+(COL[e.eventType]||'#6b7280')+'">'+esc(e.eventType)+'</span>'+esc(e.title)+'</div><small>'+esc([when(e),e.location,e.ownerName,e.deptName].filter(Boolean).join(' · '))+'</small>'+(e.note?'<small>'+esc(e.note)+'</small>':'')+'</div>';}
+function render(){
+  var r=range();$('monT').textContent=ui.y+'년 '+(ui.m+1)+'월';
+  document.querySelectorAll('.seg button').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.v===ui.v));});
+  $('onlyMb').checked=ui.mb;$('onlyMe').checked=ui.me;
+  chips();
+  var L=filtered(),M=byDay(L),h='';
+  if(ui.v==='month'){
+    h='<div class="cal"><table><thead><tr>'+WD.map(function(w){return '<th scope="col">'+w+'</th>';}).join('')+'</tr></thead><tbody><tr>';
+    var cells=r.first+r.days,rows=Math.ceil(cells/7);
+    for(var i=0;i<rows*7;i++){
+      if(i&&i%7===0)h+='</tr><tr>';
+      var dn=i-r.first+1;
+      if(dn<1||dn>r.days){h+='<td class="out"></td>';continue;}
+      var k=ui.y+'-'+p2(ui.m+1)+'-'+p2(dn),es=M[k]||[];
+      h+='<td data-d="'+k+'" class="'+(k===TODAY?'today ':'')+(k===sel?'sel':'')+'" aria-label="'+dlab(k)+' 일정 '+es.length+'건"><span class="dn">'+dn+'</span>'+
+        es.slice(0,3).map(function(e){return chip(e);}).join('')+(es.length>3?'<div class="more">+'+(es.length-3)+'건</div>':'')+'</td>';
+    }
+    h+='</tr></tbody></table></div>';
+  }else{
+    var ks=Object.keys(M).sort();
+    h='<div class="list">'+(ks.length?ks.map(function(k){return '<div class="day'+(k===TODAY?' today':'')+'">'+dlab(k)+(k===TODAY?' · 오늘':'')+'</div>'+M[k].map(itemHTML).join('');}).join(''):'<div class="empty">이 달에 맞는 일정이 없습니다.</div>')+'</div>';
+  }
+  $('view').innerHTML=h;
+  side(M);
+}
+function side(M){
+  var s=$('side');
+  if(sel<range().from||sel>range().to){s.hidden=ui.v!=='month';s.innerHTML='<div class="empty">날짜를 누르면 그날 일정이 여기에 나옵니다.</div>';return;}
+  s.hidden=false;var es=(M||byDay(filtered()))[sel]||[];
+  s.innerHTML='<h2>'+dlab(sel)+(sel===TODAY?' <span class="badge" style="--c:var(--accent)">오늘</span>':'')+'<span class="sp"></span><button type="button" id="sAdd">+ 이 날 등록</button></h2>'+
+    (es.length?es.map(itemHTML).join(''):'<div class="empty">일정이 없습니다.</div>');
+  $('sAdd').onclick=function(){openForm(null,sel);};
+}
+function find(id){for(var i=0;i<EV.length;i++)if(EV[i].id===id)return EV[i];return null;}
+function openView(e){
+  cur=e;$('dvT').innerHTML='<span class="badge" style="--c:'+(COL[e.eventType]||'#6b7280')+'">'+esc(e.eventType)+'</span>'+esc(e.title);
+  var rows=[['일시',when(e)],['담당',e.ownerName],['부서',e.deptName],['장소',e.location],['현장인원',e.fieldWorkers],['비고',e.note],['구분',SRC[e.source]||e.source]];
+  $('dvB').innerHTML='<dl class="kv">'+rows.filter(function(r){return r[1];}).map(function(r){return '<dt>'+r[0]+'</dt><dd>'+esc(r[1])+'</dd>';}).join('')+'</dl>'+
+    (e.source!=='MANUAL'?'<div class="ro">ERP가 '+esc(SRC[e.source]||'자동')+'으로 만든 일정이라 여기서는 고칠 수 없습니다. 원래 화면에서 고치세요.</div>':'');
+  $('dvLink').hidden=!e.link;$('dvEdit').hidden=$('dvDel').hidden=e.source!=='MANUAL';$('dvSt').textContent='';
+  $('dv').hidden=false;$('dvX').focus();
+}
+function fill(e){
+  $('fType').innerHTML=MANUAL.map(function(t){return '<option>'+t+'</option>';}).join('');
+  $('fType').value=MANUAL.indexOf(e.eventType)>=0?e.eventType:'현장';
+  $('fTitle').value=e.title||'';$('fAll').checked=!!e.allDay;
+  $('fSd').value=e.startDate||'';$('fEd').value=e.endDate||e.startDate||'';$('fSt').value=e.startTime||'';$('fEt').value=e.endTime||'';
+  $('fOwner').value=e.ownerName||'';$('fDept').value=e.deptName||'';$('fLoc').value=e.location||'';$('fWork').value=e.fieldWorkers||'';$('fNote').value=e.note||'';
+  allDay();
+}
+function allDay(){var a=$('fAll').checked;$('fSt').disabled=$('fEt').disabled=a;}
+function openForm(e,day){
+  editing=e?e.id:null;$('dfT').textContent=e?'일정 수정':'일정 등록';$('fGo').textContent=e?'ERP에 수정 저장':'ERP에 저장';$('fSt2').textContent='';
+  fill(e||{eventType:'현장',allDay:true,startDate:day||sel||TODAY,endDate:day||sel||TODAY,startTime:'09:00',endTime:'10:00',ownerName:me.name,deptName:me.dept});
+  $('df').hidden=false;$('fTitle').focus();
+}
+function closeAll(){$('dv').hidden=true;$('df').hidden=true;}
+$('fAll').onchange=allDay;
+$('fSd').onchange=function(){if(!$('fEd').value||$('fEd').value<$('fSd').value)$('fEd').value=$('fSd').value;};
+$('fWo').onclick=function(){
+  var o=null;try{var w=P.document.getElementById('f-wo').contentWindow;o=w.HDC_getWoErp&&w.HDC_getWoErp();}catch(e){}
+  if(!o||!o.site){$('fSt2').textContent='2번 작업지시서에 현장명이 없습니다.';return;}
+  $('fTitle').value=o.site+(o.orderKind?' '+o.orderKind:'');
+  if(/^\d{4}-\d{2}-\d{2}$/.test(o.dueDate||'')){$('fSd').value=$('fEd').value=o.dueDate;}
+  if(o.address)$('fLoc').value=o.address;
+  var t=String(o.dueTime||''),m=t.match(/(오전|오후)?\s*(\d{1,2})\s*(?:시|:)\s*(\d{1,2})?/);
+  if(m){var h=+m[2];if(m[1]==='오후'&&h<12)h+=12;$('fAll').checked=false;$('fSt').value=p2(h)+':'+p2(+(m[3]||0));$('fEt').value=p2(Math.min(23,h+1))+':'+p2(+(m[3]||0));}else $('fAll').checked=true;
+  allDay();
+  $('fNote').value=[o.orderNo,o.orderKind,o.freight?('운반 '+(o.freight==='용차착불'?'착불':o.freight)):'',o.client,t].filter(Boolean).join(' · ')+($('fNote').value?'\n'+$('fNote').value:'');
+  $('fType').value='현장';$('fSt2').textContent='';toast('작업지시서 내용을 넣었습니다. 확인 후 저장하세요.');
+};
+$('fGo').onclick=async function(){
+  var b={title:$('fTitle').value.trim(),eventType:$('fType').value,allDay:$('fAll').checked,startDate:$('fSd').value,startTime:$('fAll').checked?null:($('fSt').value||null),
+    endDate:$('fEd').value||$('fSd').value,endTime:$('fAll').checked?null:($('fEt').value||null),ownerName:$('fOwner').value.trim(),deptName:$('fDept').value.trim(),
+    location:$('fLoc').value.trim(),note:$('fNote').value.trim(),fieldWorkers:$('fWork').value.trim()};
+  var st=$('fSt2');
+  if(!b.title){st.textContent='제목을 넣으세요.';$('fTitle').focus();return;}
+  if(!b.startDate){st.textContent='시작 날짜를 넣으세요.';return;}
+  if(b.endDate<b.startDate){st.textContent='종료 날짜가 시작보다 빠릅니다.';return;}
+  if(!b.allDay){if(!b.startTime||!b.endTime){st.textContent='시간을 넣거나 「종일」을 고르세요.';return;}
+    if(b.startDate===b.endDate&&b.endTime<=b.startTime){st.textContent='종료 시간이 시작보다 늦어야 합니다.';return;}}
+  if(!erpOk()){st.textContent='ERP에 연결되어 있지 않습니다. 위쪽 ERP 동그라미에서 로그인하세요.';return;}
+  this.disabled=true;st.textContent='ERP에 저장하는 중…';
+  try{
+    if(editing)await E.cal('PATCH','/api/groupware/calendar-events/'+encodeURIComponent(editing),b);
+    else await E.cal('POST','/api/groupware/calendar-events',b);
+    closeAll();sel=b.startDate;var d=new Date(b.startDate+'T00:00:00');ui.y=d.getFullYear();ui.m=d.getMonth();
+    toast(editing?'일정을 수정했습니다 (ERP 일정공유)':'일정을 등록했습니다 (ERP 일정공유)');editing=null;await load(true);
+  }catch(e){st.textContent='저장하지 못했습니다: '+(e.message||e);}
+  this.disabled=false;
+};
+$('dvEdit').onclick=function(){var e=cur;$('dv').hidden=true;openForm(e);};
+$('dvDel').onclick=async function(){var e=cur;if(!e)return;
+  if(!confirm('「'+e.title+'」 일정을 삭제할까요?\nERP 일정공유에서도 지워지고 되돌릴 수 없습니다.'))return;
+  this.disabled=true;$('dvSt').textContent='삭제하는 중…';
+  try{await E.cal('DELETE','/api/groupware/calendar-events/'+encodeURIComponent(e.id));closeAll();toast('일정을 삭제했습니다');await load(true);}
+  catch(x){$('dvSt').textContent='삭제하지 못했습니다: '+(x.message||x);}
+  this.disabled=false;};
+$('dvLink').onclick=function(){if(cur&&cur.link){try{E.open(cur.link);}catch(e){}}};
+$('dvX').onclick=$('fX').onclick=closeAll;
+['dv','df'].forEach(function(id){$(id).addEventListener('click',function(e){if(e.target.id===id)closeAll();});});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeAll();});
+$('view').addEventListener('click',function(e){
+  var c=e.target.closest('[data-id]');if(c){var ev=find(c.getAttribute('data-id'));if(ev){var td=c.closest('td[data-d]');if(td){sel=td.dataset.d;}openView(ev);render();}return;}
+  var td=e.target.closest('td[data-d]');if(td){sel=td.dataset.d;render();}});
+$('view').addEventListener('dblclick',function(e){var td=e.target.closest('td[data-d]');if(td&&!e.target.closest('[data-id]'))openForm(null,td.dataset.d);});
+$('side').addEventListener('click',function(e){var c=e.target.closest('.item[data-id]');if(c){var ev=find(c.getAttribute('data-id'));if(ev)openView(ev);}});
+$('chips').addEventListener('click',function(e){var b=e.target.closest('.chip');if(!b)return;var t=b.dataset.t;
+  if(!t)ui.types=[];else{var i=ui.types.indexOf(t);if(i>=0)ui.types.splice(i,1);else ui.types.push(t);}keep();render();});
+document.querySelectorAll('.seg button').forEach(function(b){b.onclick=function(){ui.v=b.dataset.v;keep();render();};});
+$('q').addEventListener('input',render);
+$('onlyMb').onchange=function(){ui.mb=this.checked;keep();render();};
+$('onlyMe').onchange=function(){ui.me=this.checked;keep();render();};
+function move(n){ui.m+=n;if(ui.m<0){ui.m=11;ui.y--;}if(ui.m>11){ui.m=0;ui.y++;}var r=range();if(sel<r.from||sel>r.to)sel=TODAY>=r.from&&TODAY<=r.to?TODAY:r.from;load(true);}
+$('bPrev').onclick=function(){move(-1);};$('bNext').onclick=function(){move(1);};
+$('bToday').onclick=function(){var d=new Date();ui.y=d.getFullYear();ui.m=d.getMonth();sel=TODAY;load(true);};
+$('bRef').onclick=function(){load(true);};
+$('bAdd').onclick=function(){if(noErp()){toast('먼저 ERP에 로그인하세요');return;}openForm(null,sel);};
+// ERP 연결이 바뀌면 다시 불러오기, 이 탭이 보일 때 2분마다 새로
+try{P.addEventListener('mb-erp',function(){load(true);});}catch(e){}
+setInterval(function(){if(!document.hidden&&frameElement&&!frameElement.hidden&&$('dv').hidden&&$('df').hidden)load(true);},120000);
+window.HDC_schedShown=function(){if(Date.now()-(window._ls||0)>30000){window._ls=Date.now();load(true);}};
+render();setTimeout(function(){load(true);},800);
+})();
+</script></body></html>
