@@ -1,6 +1,7 @@
 /mboard/*
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=600
+
 /mboard/version.json
-  Access-Control-Allow-Origin: *
+  ! Cache-Control
   Cache-Control: no-cache
