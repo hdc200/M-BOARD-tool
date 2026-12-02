@@ -4,9 +4,8 @@
 
 ## 쓰는 방법
 - **웹으로 열기**: https://mboard-tool.pages.dev/mboard/
-- **윈도우 프로그램(exe)**: [Releases](https://github.com/hdc200/mboard-tool/releases/latest)에서 받기
-  - `엠보드 업무도구_V.x-y_설치.exe` — 설치하면 바탕화면·시작메뉴에 「엠보드 업무도구」 바로가기
-  - `엠보드 업무도구_V.x-y.exe` — 설치 없이 바로 실행
+- **윈도우 프로그램(exe)**: [**MboardTool_V1-1.exe 받기**](https://github.com/hdc200/mboard-tool/raw/main/download/MboardTool_V1-1.exe) (약 74MB, 설치 없이 바로 실행, Windows 10/11 64비트)
+  - 처음 실행할 때 「PC 보호」 경고가 뜨면 [추가 정보] → [실행] (코드 서명 없는 프로그램)
   - 프로그램에서만 되는 것: ERP 로그인 연결(계정은 이 PC에 윈도우 암호화로 저장), ERP 작업지시 작성 창 채우기·PDF 첨부, 현장명 ERP 검색·오더번호 자동, 일정관리(ERP 그룹웨어 일정공유 보기·등록·수정·삭제)
 - **html 파일**: `site/mboard/엠보드 업무도구.html` 을 받아 크롬·엣지로 열어도 됩니다 (ERP 연결·일정관리는 프로그램에서만).
 
