@@ -74,8 +74,8 @@ marker = "\n/* ── 현장 자료 내보내기 / 불러오기 (동료와 공�
 rep(marker, "\n" + JS + marker)
 
 # 5) 판 표시 문구 삭제 (사용자 지시 2026-11-30 17:40)
-rep('<div class="brand">엠보드 업무도구 <span class="v">V.1-1 ERP작업지시 테스트</span></div>', '<div class="brand">엠보드 업무도구</div>')
-rep('<title>엠보드 업무도구 V.1-1 ERP작업지시 테스트</title>', '<title>엠보드 업무도구</title>')
+rep('<div class="brand">엠보드 업무도구 <span class="v">V.1-2 ERP작업지시 테스트</span></div>', '<div class="brand">엠보드 업무도구</div>')
+rep('<title>엠보드 업무도구 V.1-2 ERP작업지시 테스트</title>', '<title>엠보드 업무도구</title>')
 
 # 6) ERP로 보내기: 작업지시서·강판 소요량 → PDF (exe), 물량산출서는 엑셀
 rep("  var LAB={wo:'작업지시서 엑셀',calc:'강판 소요량 엑셀',qty:'물량산출서 엑셀'};",

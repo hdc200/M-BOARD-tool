@@ -4,6 +4,7 @@
 const { app, BrowserWindow, shell, Menu, session, ipcMain, safeStorage } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const updater = require('./updater');
 
 app.setName('MboardTool');
 app.setPath('userData', path.join(app.getPath('appData'), 'MboardTool'));
@@ -217,6 +218,7 @@ Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: '전체 화면', role: 'togglefullscreen' }, { label: '개발자 도구', role: 'toggleDevTools' }
   ]},
   { label: 'ERP', submenu: [{ label: 'ERP 창 열기', click: () => erpWindow().loadURL(ERP + '/').catch(() => {}) }] },
+  { label: '업데이트', submenu: [{ label: '업데이트 확인', click: () => updater.check(true) }] },
   { label: '편집', submenu: [
     { label: '실행 취소', role: 'undo' }, { label: '다시 실행', role: 'redo' }, { type: 'separator' },
     { label: '잘라내기', role: 'cut' }, { label: '복사', role: 'copy' }, { label: '붙여넣기', role: 'paste' }, { label: '모두 선택', role: 'selectAll' }
@@ -229,5 +231,6 @@ app.whenReady().then(() => {
   session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(true));
   session.fromPartition(ERP_PART).setPermissionRequestHandler((wc, perm, cb) => cb(true));
   createWindow();
+  updater.init(() => win);
 });
 app.on('window-all-closed', () => app.quit());
