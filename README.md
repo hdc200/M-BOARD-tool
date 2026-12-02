@@ -4,12 +4,25 @@
 
 ## 쓰는 방법
 - **웹으로 열기**: https://mboard-tool.pages.dev/mboard/
-- **윈도우 프로그램(exe)**: [**MboardTool_V1-1.exe 받기**](https://github.com/hdc200/mboard-tool/raw/main/download/MboardTool_V1-1.exe) (약 74MB, 설치 없이 바로 실행, Windows 10/11 64비트)
+- **윈도우 프로그램(exe)**: [**MboardTool_V1-2.exe 받기**](https://github.com/hdc200/mboard-tool/raw/main/download/MboardTool_V1-2.exe) (약 74MB, 설치 없이 바로 실행, Windows 10/11 64비트)
   - 처음 실행할 때 「PC 보호」 경고가 뜨면 [추가 정보] → [실행] (코드 서명 없는 프로그램)
   - 프로그램에서만 되는 것: ERP 로그인 연결(계정은 이 PC에 윈도우 암호화로 저장), ERP 작업지시 작성 창 채우기·PDF 첨부, 현장명 ERP 검색·오더번호 자동, 일정관리(ERP 그룹웨어 일정공유 보기·등록·수정·삭제)
 - **html 파일**: `site/mboard/엠보드 업무도구.html` 을 받아 크롬·엣지로 열어도 됩니다 (ERP 연결·일정관리는 프로그램에서만).
 
-## 새 판 자동 확인
+## 프로그램 자동 업데이트 (V.1-2부터)
+프로그램이 켜질 때와 6시간마다 `download/latest.json` 을 확인합니다. 더 새 판이면 팝업 **[지금 업데이트] / [나중에]** 가 뜨고,
+[지금 업데이트]를 누르면 새 exe를 받아(크기·SHA-256 확인) **같은 파일 이름으로 바꾼 뒤 다시 켭니다** (바탕화면 바로가기 그대로).
+메뉴 **업데이트 → 업데이트 확인** 으로 직접 확인할 수도 있습니다. (V.1-1은 이 기능이 없어 V.1-2로 한 번은 직접 바꿔야 합니다)
+
+새 판을 올리는 순서:
+1. `exe/package.json` 의 `version`(예 1.3.0)과 `artifactName`(MboardTool_V1-3…), `src/base.html` 의 판 번호(V.1-3, 5곳), `build_app.py`·`installer.nsi` 의 판 번호를 올림
+2. `cd exe && npm ci && mkdir -p app && python3 build_app.py src/base.html app/index.html && npx electron-builder --win portable --x64`
+3. `dist/MboardTool_V1-3.exe` 를 `download/` 에 넣고 `python3 exe/make_latest.py download/MboardTool_V1-3.exe "고친 내용"`
+4. exe·latest.json 을 함께 커밋·푸시 → 켜져 있는 프로그램들에 팝업이 뜸
+
+※ 이 저장소가 공개여야 프로그램이 로그인 없이 latest.json 과 exe를 받을 수 있습니다 (웹판 mboard-tool.pages.dev 는 회사 인증이 걸려 있어 업데이트 경로로 쓰지 않음).
+
+## 새 판 자동 확인 (html 파일·웹판)
 파일·프로그램으로 열면 `https://mboard-tool.pages.dev/mboard/version.json` 을 보고, 더 새 판이면 받아서 그 판으로 엽니다.
 새 판을 올릴 때: 판 번호(`var V` 등 5곳)를 올리고 `site/mboard/` 의 html 두 개(`엠보드 업무도구.html`, `index.html`)와 `version.json` 의 `ver` 를 함께 바꿉니다.
 
