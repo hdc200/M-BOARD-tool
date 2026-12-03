@@ -80,7 +80,9 @@
   async function ready(){if(S.ok)return true;var ok=await check();if(!ok){openLg();xst.textContent='먼저 ERP에 로그인하세요 (위쪽 ERP 동그라미가 파란색이어야 합니다).';}return ok;}
   var mode=null,pay=null,rows=[];
   function okC(c){return c.status!=='계약실패'&&(c.status==='계약확정'||/품의승인|품의불필요/.test(c.approvalStatus||''));}
-  function score(c){var w=pay&&pay.wo,s=(pay&&pay.site)||(w&&w.site)||'',o=(pay&&pay.orderNo)||(w&&w.orderNo)||'',v=0,pn=c.projectNo||c.siteId||'';
+  // 창 위쪽 「현장: … · 오더 …」 글자 → 자료를 만들기 전에도 맞는 계약을 위로 올림
+  function hint(){var t=((document.getElementById('erpDlgSite')||{}).textContent||'').trim(),m=t.match(/^현장:\s*(.*?)(?:\s*·\s*오더\s*(\S+))?$/);return m?{site:m[1].trim(),orderNo:m[2]||''}:{};}
+  function score(c){var P=pay||hint(),w=P.wo,s=P.site||(w&&w.site)||'',o=P.orderNo||(w&&w.orderNo)||'',v=0,pn=c.projectNo||c.siteId||'';
     if(o&&pn&&(pn===o||o.indexOf(pn)===0))v+=100;
     if(o&&c.orderNo&&(c.orderNo===o||c.orderNo.indexOf(o)===0||o.indexOf(c.orderNo)===0))v+=100;
     var a=norm(c.siteName),b=norm(s);if(b&&a){if(a===b)v+=80;else if(a.indexOf(b)>=0||b.indexOf(a)>=0)v+=50;}return v;}
@@ -97,18 +99,34 @@
       else h+='<div class="it"><div class="t"><b>'+esc(c.orderNo||c.id)+' · '+esc(c.siteName||'')+'</b><small>'+esc([c.status,c.workOrderDate,c.customerName].filter(Boolean).join(' · '))+'</small></div><button type="button" class="pri" data-i="'+rows.indexOf(c)+'">파일 올리기</button></div>';});
     xlist.innerHTML=h;
   }
+  function focusQ(){xl.hidden=false;try{xq.focus({preventScroll:true});}catch(e){xq.focus();}}
+  var seq=0;
+  async function loadList(m){
+    var my=++seq;mode=m;rows=[];xl.hidden=false;xlist.innerHTML='<div class="hint">'+(m==='new'?'계약':'작업지시')+' 목록을 불러오는 중… (찾을 말은 지금 적어도 됩니다)</div>';
+    try{var j=await E.get(m==='new'?'/api/sales/contracts?sort=latest':'/api/work-orders');if(my!==seq)return;
+      rows=(m==='new'?(j.contracts||j.items||j.data):(j.orders||j.items||j.data))||(Array.isArray(j)?j:[]);draw();}
+    catch(e){if(my===seq)xlist.innerHTML='<div style="color:#b42318">목록을 불러오지 못했습니다: '+esc(e.message||e)+'</div>';}
+  }
   async function start(m){
+    focusQ();
     if(!(await ready()))return;
     var p=await build(m==='new');if(!p)return;
-    pay=p;mode=m;rows=[];xl.hidden=false;xq.value='';xlist.innerHTML='<div class="hint">'+(m==='new'?'계약':'작업지시')+' 목록을 불러오는 중…</div>';
-    try{var j=await E.get(m==='new'?'/api/sales/contracts?sort=latest':'/api/work-orders');
-      rows=(m==='new'?(j.contracts||j.items||j.data):(j.orders||j.items||j.data))||(Array.isArray(j)?j:[]);draw();xq.focus();}
-    catch(e){xlist.innerHTML='<div style="color:#b42318">목록을 불러오지 못했습니다: '+esc(e.message||e)+'</div>';}
+    pay=p;if(mode!==m||!rows.length)await loadList(m);else draw();focusQ();
   }
+  // [⇪ ERP로 보내기] 창을 열면 「현장명·프로젝트번호·오더번호로 찾기」 칸이 바로 켜지고 계약 목록을 불러옴
+  up.addEventListener('click',function(){
+    pay=null;xq.value='';xst.textContent='';
+    focusQ();setTimeout(focusQ,0);setTimeout(focusQ,80);
+    var go=function(){loadList('new');};
+    if(S.ok)go();
+    else{mode='new';rows=[];xlist.innerHTML='<div class="hint">ERP 연결을 확인하는 중…</div>';
+      check().then(function(ok){if(ok)go();else xlist.innerHTML='<div class="hint">ERP에 로그인하면 계약을 찾을 수 있습니다. 위 [ERP 로그인]을 누르세요.</div>';});}
+  });
   document.getElementById('erpXnew').onclick=function(){start('new');};
   document.getElementById('erpXup').onclick=function(){start('up');};
   xq.addEventListener('input',draw);
-  xlist.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button[data-i]');if(!b)return;var c=rows[+b.getAttribute('data-i')];if(!c)return;
+  xlist.addEventListener('click',async function(e){var b=e.target.closest&&e.target.closest('button[data-i]');if(!b)return;var c=rows[+b.getAttribute('data-i')];if(!c)return;
+    if(!pay||(mode==='new'&&!pay.wo)){if(!(await ready()))return;b.disabled=true;var p=await build(mode==='new');b.disabled=false;if(!p)return;pay=p;}
     var code=hdcUp.toString();
     if(mode==='new'){
       var far=pay.site&&c.siteName&&score(c)<50;
