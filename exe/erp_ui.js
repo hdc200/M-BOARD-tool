@@ -138,7 +138,7 @@
       if(pay.orderNo&&c.orderNo&&c.orderNo.indexOf(pay.orderNo)!==0&&!confirm('오더번호가 다릅니다 ('+pay.orderNo+' / '+c.orderNo+'). 이 작업지시에 올릴까요?'))return;
       xst.textContent='ERP 작업지시 '+(c.orderNo||c.id)+' 를 여는 중…';
       E.openUpload({woId:c.id,pay:pay,code:code}).then(function(r){
-        xst.textContent=r&&r.ok?'ERP 창에 작업지시 '+(c.orderNo||'')+' 상세를 열었습니다. 오른쪽 위 상자에서 [선택한 파일 올리기]를 누르세요.':('ERP 창을 열지 못했습니다: '+(r&&r.error||''));});
+        xst.textContent=r&&r.ok?'ERP 창에 작업지시 '+(c.orderNo||'')+' 를 열었어요.\n1) [수정]을 눌러 발주서 거래처를 「'+((pay.wo&&pay.wo.client)||'업무도구 거래처')+'」로 찾아 고릅니다 → 확인 후 ERP [저장]\n2) 오른쪽 위 상자에서 [선택한 파일 올리기]':('ERP 창을 열지 못했습니다: '+(r&&r.error||''));});
     }});
 
   // ── 보낼 자료 이름: 작업지시서·강판 소요량은 PDF (ERP 첨부) ──
