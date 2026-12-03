@@ -1,0 +1,17 @@
+<!doctype html><html><head><meta charset=utf-8></head><body>
+<h1>작업지시 상세</h1><div role=tablist><button role=tab>상세</button><button role=tab id=edit>수정</button></div>
+<div id=modal style="display:none;position:fixed;inset:40px;background:#fff;border:1px solid #999;overflow:auto">
+ <div>현장 · 거래처</div><input type=file><button>저장</button>
+ <section id=po1><div>발주서 1</div>
+  <div><label>거래처 *</label><div><input id=poName value="주식회사 티앤스틸"></div></div>
+  <div class=ss><button type=button id=trig aria-haspopup=listbox>거래처 검색해서 채우기</button><div id=pop></div></div>
+  <div><label>발주법인</label><select><option>(주)현대큐비클</select></div>
+ </section>
+</div>
+<script>
+var P=["주식회사 티앤스틸","(주)대한강판","대한철강(주)","(주)한빛메탈","한빛메탈상사"];
+edit.onclick=function(){setTimeout(function(){modal.style.display='block'},300)};
+trig.onclick=function(){pop.innerHTML='<input id=sq placeholder="검색"><div id=ol role=listbox></div>';sq.focus();
+ sq.oninput=function(){var q=sq.value;setTimeout(function(){ol.innerHTML=P.filter(function(p){return p.indexOf(q)>=0}).map(function(p){return '<div role=option tabindex=-1>'+p+'</div>'}).join('');},250)}};
+document.addEventListener('mousedown',function(e){var o=e.target.closest&&e.target.closest('[role=option]');if(o){poName.value=o.textContent;pop.innerHTML='';}});
+</script></body></html>

@@ -74,8 +74,8 @@ marker = "\n/* ── 현장 자료 내보내기 / 불러오기 (동료와 공�
 rep(marker, "\n" + JS + marker)
 
 # 5) 판 표시 문구 삭제 (사용자 지시 2026-11-30 17:40)
-rep('<div class="brand">엠보드 업무도구 <span class="v">V.1-3 ERP작업지시 테스트</span></div>', '<div class="brand">엠보드 업무도구</div>')
-rep('<title>엠보드 업무도구 V.1-3 ERP작업지시 테스트</title>', '<title>엠보드 업무도구</title>')
+rep('<div class="brand">엠보드 업무도구 <span class="v">V.1-4 ERP작업지시 테스트</span></div>', '<div class="brand">엠보드 업무도구</div>')
+rep('<title>엠보드 업무도구 V.1-4 ERP작업지시 테스트</title>', '<title>엠보드 업무도구</title>')
 
 # 6) ERP로 보내기: 작업지시서·강판 소요량 → PDF (exe), 물량산출서는 엑셀
 rep("  var LAB={wo:'작업지시서 엑셀',calc:'강판 소요량 엑셀',qty:'물량산출서 엑셀'};",
@@ -135,6 +135,103 @@ rep("  if(k==='calc') syncCalc();\n}", "  if(k==='calc') syncCalc();\n  if(k==='
 import os
 UPD = os.environ.get('MB_UPDATE_URL', 'https://mboard-tool.pages.dev/mboard/')
 rep("var UPD_URL='https://hyoim4752-ai.github.io/hihi/mboard/',FIXED='엠보드 업무도구.html';", "var UPD_URL=" + repr(UPD) + ",FIXED='엠보드 업무도구.html';")
+
+# 11) 발주서 거래처: 업무도구 「거래처 (발주서)」 → ERP 발주서의 「거래처 검색해서 채우기」로 찾아 고르기
+#     - 작업지시 작성 창: 칸 채우기 표에 「발주서 N 거래처」 줄
+#     - 기존 작업지시 상세: [수정]을 눌러 수정 창을 열고 같은 방법으로 거래처를 고름 (저장은 사람이)
+PO_JS = r"""
+  /* ── 발주서 거래처 찾기 (ERP 「거래처 검색해서 채우기」) ── */
+  var coNorm=function(s){return norm(String(s==null?'':s).replace(/주식회사|유한회사|㈜|\(주\)|\(유\)|\(株\)/g,''));};
+  function visible(el){if(!el||!el.getClientRects().length)return false;var cs=getComputedStyle(el);return cs.visibility!=='hidden'&&cs.display!=='none';}
+  function leafText(el){return el.textContent.replace(/\s+/g,' ').trim();}
+  function poSections(root){ // 「발주서 1」「발주서 2」… 묶음마다 {no, sec, trig, input}
+    var heads=[].filter.call(root.querySelectorAll('div,span,h2,h3,h4,h5,p,label,legend,b,strong'),function(e){
+      if(box.contains(e)||e.childElementCount>0||!visible(e))return false;return /^발주서\s*\d+$/.test(leafText(e));});
+    var out=[];
+    heads.forEach(function(h){var p=h.parentElement,sec=null;
+      for(var k=0;k<8&&p&&p!==document.body;k++){if(poTrig(p)){sec=p;break;}p=p.parentElement;}
+      if(!sec||out.some(function(o){return o.sec===sec;}))return;
+      out.push({no:leafText(h).replace(/\D/g,'')||String(out.length+1),sec:sec,trig:poTrig(sec),input:poInput(sec)});});
+    return out;}
+  function poTrig(sec){return [].filter.call(sec.querySelectorAll('button,[role=combobox],[aria-haspopup]'),function(b){
+    return !box.contains(b)&&/거래처\s*검색/.test(b.textContent+' '+(b.getAttribute('aria-label')||'')+' '+(b.getAttribute('placeholder')||''));})[0]||null;}
+  function poInput(sec){var labs=[].filter.call(sec.querySelectorAll('div,label,span'),function(e){return e.childElementCount===0&&/^거래처\s*\*?$/.test(leafText(e));});
+    for(var i=0;i<labs.length;i++){var p=labs[i].parentElement;for(var k=0;k<3&&p;k++){var x=p.querySelector('input:not([type=checkbox]):not([type=file]):not([type=hidden])');if(x)return x;p=p.parentElement;}}return null;}
+  function setText(el,v){var proto=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;
+    Object.getOwnPropertyDescriptor(proto,'value').set.call(el,v);el.dispatchEvent(new Event('input',{bubbles:true}));}
+  function press(el){['pointerdown','mousedown','pointerup','mouseup'].forEach(function(t){try{el.dispatchEvent(new (t.indexOf('pointer')===0&&window.PointerEvent?PointerEvent:MouseEvent)(t,{bubbles:true,cancelable:true,view:window}));}catch(e){}});el.click();}
+  function optionsNear(inp,trig){ // 검색 결과 줄
+    var o=[].filter.call(document.querySelectorAll('[role=option]'),function(x){return visible(x)&&!box.contains(x)&&leafText(x);});
+    if(o.length)return o;
+    var p=inp.parentElement;
+    for(var k=0;k<5&&p&&p!==document.body;k++){
+      var c=[].filter.call(p.querySelectorAll('button,li,[data-value],[cmdk-item]'),function(x){return x!==trig&&!x.contains(inp)&&!box.contains(x)&&visible(x)&&leafText(x)&&!/^(닫기|취소|✕|x)$/i.test(leafText(x));});
+      if(c.length)return c;p=p.parentElement;}
+    return [];}
+  async function pickPartner(po,name){
+    if(!po.trig)throw new Error('「거래처 검색해서 채우기」를 찾지 못했어요');
+    var q=String(name).replace(/주식회사|유한회사|㈜|\(주\)|\(유\)/g,'').trim()||name,before=[].slice.call(document.querySelectorAll('input'));
+    po.trig.scrollIntoView({block:'center'});press(po.trig);await sleep(400);
+    var ae=document.activeElement,inp=ae&&ae.tagName==='INPUT'&&ae!==po.input&&!box.contains(ae)?ae:null;
+    if(!inp)inp=[].filter.call(document.querySelectorAll('input'),function(x){return before.indexOf(x)<0&&visible(x)&&!box.contains(x);})[0]||null;
+    if(!inp)throw new Error('거래처 검색 칸이 열리지 않았어요');
+    inp.focus();setText(inp,q);
+    var opts=[],t0=Date.now();
+    while(Date.now()-t0<5000){await sleep(350);opts=optionsNear(inp,po.trig);if(opts.length&&!opts.every(function(x){return /검색|불러오는|없습니다|없어요/.test(leafText(x));}))break;}
+    var nn=coNorm(name),hit=opts.filter(function(x){return coNorm(leafText(x).split('\n')[0])===nn||coNorm(leafText(x))===nn;});
+    if(!hit.length)hit=opts.filter(function(x){var t=coNorm(leafText(x));return t&&nn&&(t.indexOf(nn)>=0||nn.indexOf(t)>=0);});
+    if(hit.length===1){press(hit[0]);await sleep(300);
+      var now=po.input?po.input.value:'';return '발주서 '+po.no+' 거래처: '+(now||leafText(hit[0]))+' 로 골랐어요.';}
+    if(hit.length>1)return '발주서 '+po.no+' 거래처: 「'+q+'」와 비슷한 거래처가 '+hit.length+'개예요. ERP 창의 목록에서 직접 골라 주세요. (검색 칸은 열어 두었어요)';
+    return '발주서 '+po.no+' 거래처: 「'+q+'」와 맞는 거래처를 ERP에서 찾지 못했어요. ERP 창에서 검색어를 바꿔 직접 골라 주세요.';
+  }
+"""
+rep("  /* ── 어느 화면인지 ── */\n", PO_JS + "  /* ── 어느 화면인지 ── */\n")
+
+# 11-1) 작업지시 작성/수정 창: 칸 채우기 표에 발주서 거래처 줄 (검색해서 고르기)
+rep("      // 참고: 품목 수량(m2)과 업무도구 실면적\n",
+    "      // 발주서 거래처 ← 업무도구 「거래처 (발주서)」 (ERP 「거래처 검색해서 채우기」로 찾아 고름)\n"
+    "      poSections(M).forEach(function(po){var cur=po.input?po.input.value:'';\n"
+    "        if(!w.client){rows.push({info:true,label:'발주서 '+po.no+' 거래처',erp:cur,val:'',msg:'업무도구 작업지시서의 「거래처 (발주서)」 칸이 비어 있어요'});return;}\n"
+    "        var same=coNorm(cur)===coNorm(w.client);\n"
+    "        rows.push({label:'발주서 '+po.no+' 거래처 (검색)',erp:cur,val:w.client,on:!same,same:same,apply:function(){return pickPartner(po,w.client);}});});\n"
+    "      // 참고: 품목 수량(m2)과 업무도구 실면적\n")
+# 칸 채우기는 차례로 (거래처 검색은 기다려야 함)
+rep("      rows.forEach(function(r){if(r.on&&r.apply&&!r.dis){try{r.apply();n++;}catch(e){log.push('✕ '+r.label+': '+(e.message||e));}}});\n",
+    "      for(var ri=0;ri<rows.length;ri++){var r=rows[ri];if(r.on&&r.apply&&!r.dis){try{var said=await r.apply();if(typeof said==='string')log.push(said);n++;}catch(e){log.push('✕ '+r.label+': '+(e.message||e));}}}\n")
+
+# 11-2) 기존 작업지시 상세: [수정] 눌러 수정 창 열고 발주서 거래처 고르기 → 사람이 [저장] → 그다음 파일 올리기
+rep("    var files=[],order=null,replace=false,done=false;\n    function render(){\n      var h=head('업무도구 → ERP 첨부 올리기')+bmWarn();\n",
+    "    var files=[],order=null,replace=false,done=false,po={st:'',msg:''};\n"
+    "    function client(){return (pay&&pay.wo&&pay.wo.client)||'';}\n"
+    "    function editBtn(){var c=[].filter.call(document.querySelectorAll('[role=tab],button,a'),function(b){return !box.contains(b)&&visible(b)&&/^수정(하기)?$/.test(leafText(b));});\n"
+    "      return c.filter(function(b){return b.getAttribute('role')==='tab';})[0]||c[0]||null;}\n"
+    "    async function doPo(){\n"
+    "      var name=client();if(!name){po={st:'bad',msg:'업무도구 작업지시서의 「거래처 (발주서)」 칸이 비어 있어요.'};render();return;}\n"
+    "      po={st:'busy',msg:'[수정]을 눌러 수정 화면을 여는 중…'};render();\n"
+    "      var secs=poSections(document);\n"
+    "      if(!secs.length){var eb=editBtn();if(!eb){po={st:'bad',msg:'ERP 화면에서 [수정] 버튼을 찾지 못했어요. [수정]을 직접 누른 뒤 다시 눌러 주세요.'};render();return;}\n"
+    "        press(eb);for(var t=0;t<30&&!secs.length;t++){await sleep(300);secs=poSections(document);}}\n"
+    "      if(!secs.length){po={st:'bad',msg:'수정 화면에서 「발주서」의 거래처 칸을 찾지 못했어요.'};render();return;}\n"
+    "      var out=[];for(var i=0;i<secs.length;i++){var s1=secs[i];\n"
+    "        if(s1.input&&coNorm(s1.input.value)===coNorm(name)){out.push('발주서 '+s1.no+' 거래처는 이미 「'+s1.input.value+'」예요.');continue;}\n"
+    "        try{out.push(await pickPartner(s1,name));}catch(e){out.push('✕ 발주서 '+s1.no+': '+(e.message||e));}}\n"
+    "      po={st:'ok',msg:out.join('\\n')+'\\n확인한 뒤 ERP의 [저장]을 눌러 주세요. 저장한 다음 아래에서 파일을 올리세요.'};render();\n"
+    "    }\n"
+    "    function render(){\n      var h=head('업무도구 → ERP 첨부 올리기')+bmWarn();\n"
+    "      h+='<div style=\"border:1px solid #cfe1fb;background:#eef5ff;border-radius:8px;padding:8px 10px;margin-bottom:8px\"><div style=\"display:flex;gap:8px;align-items:center\"><b style=\"flex:1\">1. 발주서 거래처</b>'+\n"
+    "        '<button data-a=\"po\" style=\"'+btn+'\"'+(po.st==='busy'?' disabled':'')+'>'+(po.st?'다시 찾기':'[수정] 열고 거래처 고르기')+'</button></div>'+\n"
+    "        '<div style=\"font-size:12.5px;color:#44515e;margin-top:4px\">업무도구 거래처: <b>'+esc(client()||'(비어 있음)')+'</b></div>'+\n"
+    "        (po.msg?'<div style=\"font-size:12.5px;margin-top:4px;white-space:pre-line;color:'+(po.st==='bad'?'#b42318':'#14202b')+'\">'+esc(po.msg)+'</div>':'')+'</div>'+\n"
+    "        '<b style=\"display:block;margin:2px 0 4px\">2. 첨부 파일</b>';\n")
+rep("      if(a==='clip')readClip(false).then(function(){addPay();render();});else if(a==='add')box.querySelector('[data-f]').click();else if(a==='up')upload();else if(a==='reload')location.reload();});\n",
+    "      if(a==='clip')readClip(false).then(function(){addPay();render();});else if(a==='add')box.querySelector('[data-f]').click();else if(a==='up')upload();else if(a==='reload')location.reload();else if(a==='po')doPo();});\n")
+rep("    fetch('/api/work-orders/'+encodeURIComponent(id),{credentials:'include'}).then(function(r){return r.json();}).then(function(j){order=j.order||j;}).catch(function(){}).then(function(){render();return readClip(true);}).then(function(){addPay();render();});\n",
+    "    fetch('/api/work-orders/'+encodeURIComponent(id),{credentials:'include'}).then(function(r){return r.json();}).then(function(j){order=j.order||j;}).catch(function(){}).then(function(){render();return readClip(true);}).then(function(){addPay();render();if(client())setTimeout(doPo,600);});\n")
+
+# 11-3) 숨겨진(닫힌) 창은 작성 창으로 보지 않음
+rep("      if(d===box||box.contains(d))return false;var cs=getComputedStyle(d);if(cs.position!=='fixed')return false;\n",
+    "      if(d===box||box.contains(d))return false;var cs=getComputedStyle(d);if(cs.position!=='fixed'||!visible(d))return false;\n")
 
 open(dst, 'w', encoding='utf-8').write(s)
 print('ok', len(s.encode('utf-8')))

@@ -1,7 +1,7 @@
 {
   "name": "mboard-tool",
   "productName": "MboardTool",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "엠보드 업무도구",
   "main": "main.js",
   "author": "Mboard",
@@ -28,14 +28,14 @@
       "icon": "build/icon.ico"
     },
     "portable": {
-      "artifactName": "MboardTool_V1-3.exe"
+      "artifactName": "MboardTool_V1-4.exe"
     },
     "directories": {
       "output": "dist"
     },
     "afterPack": "./afterPack.js",
     "nsis": {
-      "artifactName": "MboardTool_V1-3_Setup.exe",
+      "artifactName": "MboardTool_V1-4_Setup.exe",
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
