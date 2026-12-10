@@ -3,13 +3,16 @@
 현대큐비클(HDC) 엠보드 업무용 도구 — 물량산출서 · 엠보드 작업지시서 · 강판 소요량 계산기 · 일정관리(ERP 일정공유) · 사용 설명서.
 
 ## 쓰는 방법
+- **윈도우 프로그램 (V.1-4~, 큐비클 방식)**: [**MboardTool_V1-4.zip 받기**](https://github.com/hdc200/mboard-tool/raw/main/download/MboardTool_V1-4.zip) (약 3.6MB)
+  - 압축을 풀어 「엠보드프로그램」 폴더를 바탕화면에 두고 `START.bat` → 바탕화면에 「엠보드 업무도구」 아이콘이 생김
+  - 뒤에서 켜지는 프로그램 + 크롬 탭 (큐비클 프로그램과 같은 방식). 큐비클 프로그램 ERP 계정으로 저절로 연결
+  - 처음 켤 때 예전 Electron 판(MboardTool_V1-x.exe) 자료를 저절로 가져옴
+  - 코드: `serve/` (README 참고). 프로그램 자동 업데이트는 아직 없음
 - **웹으로 열기**: https://mboard-tool.pages.dev/mboard/
-- **윈도우 프로그램(exe)**: [**MboardTool_V1-2.exe 받기**](https://github.com/hdc200/mboard-tool/raw/main/download/MboardTool_V1-2.exe) (약 74MB, 설치 없이 바로 실행, Windows 10/11 64비트)
-  - 처음 실행할 때 「PC 보호」 경고가 뜨면 [추가 정보] → [실행] (코드 서명 없는 프로그램)
-  - 프로그램에서만 되는 것: ERP 로그인 연결(계정은 이 PC에 윈도우 암호화로 저장), ERP 작업지시 작성 창 채우기·PDF 첨부, 현장명 ERP 검색·오더번호 자동, 일정관리(ERP 그룹웨어 일정공유 보기·등록·수정·삭제)
 - **html 파일**: `site/mboard/엠보드 업무도구.html` 을 받아 크롬·엣지로 열어도 됩니다 (ERP 연결·일정관리는 프로그램에서만).
+- (예전) Electron 프로그램 MboardTool_V1-3.exe 는 `download/` 에 그대로 있음
 
-## 프로그램 자동 업데이트 (V.1-2부터)
+## (예전) Electron 프로그램 자동 업데이트 (V.1-2 ~ V.1-3)
 프로그램이 켜질 때와 6시간마다 `download/latest.json` 을 확인합니다. 더 새 판이면 팝업 **[지금 업데이트] / [나중에]** 가 뜨고,
 [지금 업데이트]를 누르면 새 exe를 받아(크기·SHA-256 확인) **같은 파일 이름으로 바꾼 뒤 다시 켭니다** (바탕화면 바로가기 그대로).
 메뉴 **업데이트 → 업데이트 확인** 으로 직접 확인할 수도 있습니다. (V.1-1은 이 기능이 없어 V.1-2로 한 번은 직접 바꿔야 합니다)
@@ -28,7 +31,8 @@
 
 ## 저장소 구성
 - `site/` — Cloudflare Pages 로 그대로 배포되는 폴더 (빌드 명령 없음, 출력 폴더 `site`). `_headers` 로 `/mboard/*` 에 CORS 허용(파일로 연 업무도구가 새 판 확인).
-- `exe/` — 윈도우 프로그램(Electron) 만드는 코드
+- `serve/` — 윈도우 프로그램 (V.1-4~, 큐비클 방식, Go)
+- `exe/` — 예전 윈도우 프로그램(Electron) 만드는 코드
   - `src/base.html` 기준 html → `build_app.py` 가 ERP 연결(`erp_ui.js`)·일정관리(`sched.html`) 등을 넣어 `app/index.html` 생성
   - `main.js`(ERP 로그인·창·PDF), `preload.js`(window.MBERP), `afterPack.js`(아이콘), `installer.nsi`(설치판)
   - 만들기:
