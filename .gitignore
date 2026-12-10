@@ -3,3 +3,4 @@ exe/dist/
 exe/app/
 exe/test/*.png
 exe/test/*.pdf
+serve/web/app.html
