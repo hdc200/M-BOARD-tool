@@ -1,7 +1,7 @@
 // 엠보드 업무도구 – 큐비클 프로그램 방식 (V.1-4부터 정식)
 // mboard.exe serve : 뒤에서 켜져 127.0.0.1:17863 에서 업무도구 화면을 주고, 크롬 새 탭으로 엶 (검은 창 없음)
 // mboard.exe stop  : 끄기      mboard.exe reset : 저장한 ERP 계정 지우고 로그인 창 열기
-// 프로그램 자동 업데이트는 아직 없음 (새 판은 mboard.exe 를 바꿔 넣음). 화면 html 은 판 번호대로 내장
+// 프로그램 자동 업데이트 (V.1-5~, update.go): 새 판이 나오면 화면에 팝업 → [지금 업데이트]. 화면 html 은 판 번호대로 내장
 package main
 
 import (
@@ -22,7 +22,7 @@ import (
 	"time"
 )
 
-const VERSION = "V.1-4"
+const VERSION = "V.1-5"
 
 //go:embed web/app.html
 var appHTML string
@@ -83,10 +83,13 @@ func main() {
 	if len(args) > 0 {
 		cmd = strings.ToLower(strings.TrimLeft(args[0], "-/"))
 	}
-	login := false
+	login, after := false, false
 	for _, a := range args {
 		if a == "--login" {
 			login = true
+		}
+		if a == "--after-update" {
+			after = true
 		}
 	}
 	switch cmd {
@@ -100,7 +103,7 @@ func main() {
 	case "reset":
 		doReset()
 	default:
-		serve(login)
+		serve(login, after)
 	}
 }
 
@@ -154,8 +157,12 @@ func doReset() {
 	}
 }
 
-func serve(login bool) {
+func serve(login, after bool) {
 	ln, err := net.Listen("tcp", "127.0.0.1:"+port)
+	for i := 0; after && err != nil && i < 30; i++ { // 업데이트 직후: 예전 판이 꺼질 때까지 기다림
+		time.Sleep(500 * time.Millisecond)
+		ln, err = net.Listen("tcp", "127.0.0.1:"+port)
+	}
 	if err != nil {
 		// 이미 켜져 있음 → 크롬 탭만 열고 끝
 		if running() {
@@ -175,6 +182,8 @@ func serve(login bool) {
 	erp = NewERP()
 	logf("시작 %s (http://127.0.0.1:%s, ERP %s)", VERSION, port, erp.Base)
 	go ensureShortcut()
+	go cleanupOld()
+	go updateLoop()
 	go func() { // 처음 로그인 확인 (큐비클 계정 자동 연결 포함)
 		s := erp.Status()
 		if s["ok"] == true {
@@ -196,7 +205,11 @@ func serve(login bool) {
 	if login {
 		q = "?login=1"
 	}
-	openTab(appURL(q))
+	if after {
+		logf("업데이트 뒤 다시 켬 — 열려 있던 화면이 저절로 새로고침")
+	} else {
+		openTab(appURL(q))
+	}
 	<-quitCh
 	logf("종료")
 	time.Sleep(300 * time.Millisecond)
@@ -335,6 +348,16 @@ func handleAPI(w http.ResponseWriter, r *http.Request) {
 		v = map[string]any{"ok": true}
 	case "pdf":
 		v = makePDF(argStr(q.Args, 0))
+	case "updCheck":
+		var force bool
+		if len(q.Args) > 0 {
+			json.Unmarshal(q.Args[0], &force)
+		}
+		v = updCheck(force)
+	case "updApply":
+		v = updApply()
+	case "updStatus":
+		v = updStatus()
 	case "migrate":
 		v = migrateOld()
 	case "quit":

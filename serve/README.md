@@ -8,7 +8,7 @@
 - 작업지시 작성·첨부 올리기: ERP 전용 크롬(폴더 erp-chrome, DevTools 프로토콜)에 쿠키 넣고 hdcUp 실행. 저장은 사람이
 - 발주서 입고창고: ERP가 `/api/stock/warehouses?corpId=…` 로 법인 창고만 불러오므로, ERP 전용 크롬에서 corpId 를 빼고 전체 창고를 받음
 - PDF: 보이지 않는 크롬(headless)으로 A4
-- 자동 업데이트 없음 (새 판은 mboard.exe 를 바꿔 넣음)
+- 자동 업데이트 (V.1-5~, `update.go`): `download/mboard/latest.json` 확인 → 화면 팝업 [지금 업데이트] → mboard.exe.download 받아 크기·SHA-256 확인 → mboard.exe.old 로 바꾸고 새 판 `serve --after-update` 실행. 열린 화면은 /mb/ping 판 번호가 바뀌면 새로고침. 시험: `MB_UPDATE_URL`
 
 ## 만들기
 ```

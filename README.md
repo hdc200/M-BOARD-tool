@@ -3,11 +3,13 @@
 현대큐비클(HDC) 엠보드 업무용 도구 — 물량산출서 · 엠보드 작업지시서 · 강판 소요량 계산기 · 일정관리(ERP 일정공유) · 사용 설명서.
 
 ## 쓰는 방법
-- **윈도우 프로그램 (V.1-4~, 큐비클 방식)**: [**MboardTool_V1-4.zip 받기**](https://github.com/hdc200/mboard-tool/raw/main/download/MboardTool_V1-4.zip) (약 3.6MB)
+- **윈도우 프로그램 (V.1-4~, 큐비클 방식)**: [**MboardTool_V1-5.zip 받기**](https://github.com/hdc200/mboard-tool/raw/main/download/MboardTool_V1-5.zip) (약 3.6MB)
   - 압축을 풀어 「엠보드프로그램」 폴더를 바탕화면에 두고 `START.bat` → 바탕화면에 「엠보드 업무도구」 아이콘이 생김
   - 뒤에서 켜지는 프로그램 + 크롬 탭 (큐비클 프로그램과 같은 방식). 큐비클 프로그램 ERP 계정으로 저절로 연결
   - 처음 켤 때 예전 Electron 판(MboardTool_V1-x.exe) 자료를 저절로 가져옴
-  - 코드: `serve/` (README 참고). 프로그램 자동 업데이트는 아직 없음
+  - 코드: `serve/` (README 참고)
+  - **자동 업데이트 (V.1-5~)**: 켜질 때와 6시간마다 `download/mboard/latest.json` 확인 → 새 판이면 화면 팝업 [지금 업데이트] → mboard.exe 를 같은 이름으로 바꾸고 다시 켬. V.1-4 는 한 번만 직접 바꿔 넣어야 함
+  - 새 판 올리기: `serve/main.go` 의 `VERSION`, html `var V` 3곳·`version.json` 올림 → `serve/` 에서 윈도우용으로 빌드 → `download/mboard/mboard_V1-N.exe` + `latest.json`(version·file·size·sha256·notes) + `download/MboardTool_V1-N.zip`
 - **웹으로 열기**: https://mboard-tool.pages.dev/mboard/
 - **html 파일**: `site/mboard/엠보드 업무도구.html` 을 받아 크롬·엣지로 열어도 됩니다 (ERP 연결·일정관리는 프로그램에서만).
 - (예전) Electron 프로그램 MboardTool_V1-3.exe 는 `download/` 에 그대로 있음
