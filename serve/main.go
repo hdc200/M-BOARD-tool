@@ -22,7 +22,7 @@ import (
 	"time"
 )
 
-const VERSION = "V.1-5"
+const VERSION = "V.1-6"
 
 //go:embed web/app.html
 var appHTML string
@@ -184,6 +184,7 @@ func serve(login, after bool) {
 	go ensureShortcut()
 	go cleanupOld()
 	go updateLoop()
+	go usageLoop()
 	go func() { // 처음 로그인 확인 (큐비클 계정 자동 연결 포함)
 		s := erp.Status()
 		if s["ok"] == true {
@@ -360,6 +361,13 @@ func handleAPI(w http.ResponseWriter, r *http.Request) {
 		v = updStatus()
 	case "migrate":
 		v = migrateOld()
+	case "usage": // 사용로그 [메뉴, 동작, 내용, 분] → 구글 시트 '엠보드_사용로그'
+		var mn any = ""
+		if len(q.Args) > 3 {
+			json.Unmarshal(q.Args[3], &mn)
+		}
+		ulog(argStr(q.Args, 0), argStr(q.Args, 1), argStr(q.Args, 2), mn)
+		v = map[string]any{"ok": true, "on": usageURL != ""}
 	case "quit":
 		logf("화면에서 [프로그램 끄기]")
 		go func() { time.Sleep(200 * time.Millisecond); quit() }()

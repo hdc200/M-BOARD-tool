@@ -91,4 +91,45 @@
   window.MB_checkUpdate=updCheck;
   setTimeout(function(){updCheck(false);},3000);
   setInterval(function(){if(!document.hidden)updCheck(false);},6*3600*1000);
+  /* 6. 사용로그 (V.1-6~): 어떤 메뉴를 열고 얼마나 썼는지 + 주요 버튼 → 프로그램 → 구글 시트 '엠보드_사용로그'
+     쓴 시간 = 그 탭이 보이는 동안만 셈. 기록이 안 돼도 화면은 그대로 */
+  (function(){
+    var MENU={qty:'물량산출서',wo:'작업지시서',calc:'강판 소요량',sched:'일정관리',manual:'사용 설명서'};
+    function send(menu,action,detail,min){try{call('usage',[menu,action,detail||'',min==null?'':min]).catch(function(){});}catch(e){}}
+    function curTab(){var b=document.querySelector('.tab[aria-selected="true"]');var k=b&&b.dataset.k;return MENU[k]?k:'';}
+    var open='',ms=0,since=0,t0=Date.now(),vis=0,visSince=document.visibilityState==='visible'?Date.now():0;
+    function tick(){if(open&&since){ms+=Date.now()-since;since=document.visibilityState==='visible'?Date.now():0;}}
+    function close(){if(!open)return;tick();send(MENU[open],'닫기','',Math.round(ms/6000)/10);open='';ms=0;since=0;}
+    function watch(){var t=curTab();if(t===open)return;close();
+      if(t){open=t;ms=0;since=document.visibilityState==='visible'?Date.now():0;send(MENU[t],'열기');}}
+    send('프로그램','화면 열기',VER);
+    setTimeout(watch,500);setInterval(watch,1000);
+    document.addEventListener('visibilitychange',function(){
+      if(document.visibilityState==='visible'){visSince=Date.now();if(open)since=Date.now();}
+      else{if(visSince){vis+=Date.now()-visSince;visSince=0;}tick();}});
+    var ended=false;
+    window.addEventListener('pagehide',function(){if(ended)return;ended=true;close();if(visSince){vis+=Date.now()-visSince;visSince=0;}send('프로그램','화면 닫기','',Math.round(vis/6000)/10);});
+    /* 주요 동작: 엑셀·PDF·ERP·저장·불러오기·내보내기·인쇄·복사 같은 버튼 */
+    var MAIN=/PDF|엑셀|ERP|저장|불러오|내보내|가져오|등록|인쇄|복사|채우기|올리기|보내|받기|다운|양식|적용|새로 작성|초기화|일정 추가|출력/;
+    function txtOf(b){return (b.textContent||b.getAttribute('title')||b.getAttribute('aria-label')||'').replace(/\s+/g,' ').replace(/^[^0-9A-Za-z가-힣]+/,'').trim().slice(0,40);}
+    function hook(doc){
+      if(!doc||doc.__mbU)return;try{doc.__mbU=1;}catch(e){return;}
+      doc.addEventListener('click',function(ev){
+        var t=curTab();if(!t)return;
+        var b=ev.target&&ev.target.closest&&ev.target.closest('button, a[download], label.btn, label.pbtn, input[type=button], input[type=submit]');
+        if(!b||b.disabled||b.closest('.tabs, #erpLg, .mbu-bg, #upd'))return;
+        if(b.tagName==='LABEL'&&b.querySelector('input[type=file]'))return;   /* 파일 고르기는 아래 change에서 */
+        var x=b.tagName==='INPUT'?(b.value||'').trim().slice(0,40):txtOf(b);
+        if(x&&MAIN.test(x))send(MENU[t],x);
+      },true);
+      doc.addEventListener('change',function(ev){
+        var t=curTab(),i=ev.target;if(!t||!i||i.type!=='file'||!i.files||!i.files.length)return;
+        var lb=i.closest&&i.closest('label');var x=(lb&&txtOf(lb))||i.getAttribute('title')||'';
+        send(MENU[t],'파일 불러오기'+(x?' · '+x.slice(0,30):''),i.files[0]&&i.files[0].name);
+      },true);
+      doc.addEventListener('drop',function(ev){var t=curTab();if(t&&ev.dataTransfer&&ev.dataTransfer.files&&ev.dataTransfer.files.length)send(MENU[t],'파일 불러오기 · 끌어다 놓기',ev.dataTransfer.files[0].name);},true);
+    }
+    hook(document);
+    setInterval(function(){[].forEach.call(document.querySelectorAll('.panes iframe'),function(f){try{var d=f.contentDocument;if(d&&d.readyState!=='loading'&&d.body)hook(d);}catch(e){}});},800);
+  })();
 })();

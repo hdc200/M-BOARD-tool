@@ -2,7 +2,7 @@
 (function(){
   var T='__MB_TOKEN__';
   function call(fn,args){
-    return fetch('/mb/'+fn,{method:'POST',headers:{'Content-Type':'application/json','X-MB-Token':T},body:JSON.stringify({args:args||[]})})
+    return fetch('/mb/'+fn,{method:'POST',keepalive:fn==='usage',headers:{'Content-Type':'application/json','X-MB-Token':T},body:JSON.stringify({args:args||[]})})
       .catch(function(){throw new Error('엠보드 업무도구 프로그램이 꺼져 있습니다. 바탕화면 아이콘으로 다시 켜세요.');})
       .then(function(r){
         if(r.status===419){setTimeout(function(){location.reload();},300);throw new Error('프로그램이 다시 켜져서 화면을 새로고칩니다.');}
