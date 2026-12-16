@@ -1,7 +1,7 @@
 {
-  "version": "V.1-6",
-  "file": "mboard_V1-6.exe",
-  "size": 8733696,
-  "sha256": "0d9066cf598f82ee718f9a88e834d287e0eddcfa8eb66aac97b9ebdd6152e1c9",
-  "notes": "사용로그가 생겼어요. 업무도구 메뉴를 쓴 기록이 회사 구글 시트 「엠보드_사용로그」에 남아요."
+  "version": "V.1-7",
+  "file": "mboard_V1-7.exe",
+  "size": 9293824,
+  "sha256": "fca74755de350d413e6b54dd7ea561f9c09f265b524c8bf8ef9dee849fcabd66",
+  "notes": "작업지시서 인쇄·PDF — PDF 글자가 그림이 아닌 텍스트로 들어가요. PDF에서 글자 검색·복사가 되고 ERP 등 다른 프로그램이 글자를 읽을 수 있어요."
 }
