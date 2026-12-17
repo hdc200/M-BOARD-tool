@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>
 /* 파일 자동 업데이트: 받아 둔 더 새 판(localStorage mb_app_latest)이 있으면 그 판으로 바꿔 엶 */
 (function(){
-  var V='V.1-7';
+  var V='V.1-8';
   /* 판 번호 비교: 새 체계(V.1-1, V.1-2 …)는 옛 체계(v.1 ~ v.21)보다 항상 큼 */
   function num(v){v=String(v||'');var n=v.match(/V\.(\d+)-(\d+)/);if(n)return 1000000+(+n[1])*1000+(+n[2]);var m=v.match(/(\d+)(?:\.(\d+))?/);return m?(+m[1])*1000+(+(m[2]||0)):0;}
   window.__MB_VER=V;window.__MB_NUM=num;
@@ -683,8 +683,24 @@ function hdcUp(){
     return {name:String(name||k).replace(/[\\/:*?"<>|]/g,'_')+'.pdf',blob:b64blob(r.b64,'application/pdf'),cat:k==='wo'?'도면':'기타'};
   };
 
-  // ── 현장명 입력 → ERP 작업지시 현장명 찾기 → 고르면 현장명 + 오더번호 ──
-  var WO={list:null,at:0,p:null};
+  // ── 현장명 입력 → ERP 견적서(계약) 현장명 찾기 → 고르면 현장명 + 오더번호(+ 비어 있으면 현장주소·납기일·거래처) ──
+  //    [ERP로 보내기]와 같은 목록(/api/sales/contracts). 오더번호 = 그 계약의 ERP 작업지시 오더번호 → 없으면 계약의 프로젝트번호
+  var WO={list:null,at:0,p:null},CT={list:null,at:0,p:null};
+  function loadCt(force){
+    if(!S.ok)return Promise.resolve(null);
+    if(!force&&CT.list&&Date.now()-CT.at<60000)return Promise.resolve(CT.list);
+    if(CT.p)return CT.p;
+    CT.p=E.get('/api/sales/contracts?sort=latest').then(function(j){CT.list=(j&&(j.contracts||j.items||j.data))||(Array.isArray(j)?j:[]);CT.at=Date.now();return CT.list;},function(){return CT.list;}).then(function(v){CT.p=null;return v;});
+    return CT.p;
+  }
+  function ctKeys(c){return [c.contractNo,c.id,c.contractId].filter(Boolean).map(String);}
+  // 계약 → 오더번호: 그 계약으로 만든 ERP 작업지시(가장 최근)의 오더번호, 없으면 계약의 오더번호·프로젝트번호
+  function ctOrder(c,wl){var ks=ctKeys(c),pn=c.projectNo||c.siteId||'',best=null;
+    (wl||[]).forEach(function(o){if(!o||!o.orderNo)return;var hit=(o.contractId&&ks.indexOf(String(o.contractId))>=0)||(o.contractNo&&ks.indexOf(String(o.contractNo))>=0)||(pn&&o.orderNo.indexOf(pn)===0);
+      if(hit&&(!best||String(o.workOrderDate||o.createdAt||'')>String(best.workOrderDate||best.createdAt||'')))best=o;});
+    return best?best.orderNo:(c.orderNo||pn||'');}
+  function ctAddr(c){return c.siteAddress||c.address||c.siteAddr||'';}
+  function ctDue(c){var v=String(c.dueDate||c.constructionDate||c.deliveryDate||'').slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(v)?v:'';}
   function loadWo(force){
     if(!S.ok)return Promise.resolve(null);
     if(!force&&WO.list&&Date.now()-WO.at<60000)return Promise.resolve(WO.list);
@@ -693,8 +709,9 @@ function hdcUp(){
     return WO.p;
   }
   function setV(el,v){el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}
-  function setOrder(no){var f=document.getElementById('f-wo'),d=f&&f.dataset.ready?f.contentDocument:null,el=d&&d.getElementById('orderNo');
-    if(el&&no&&el.value!==no)setV(el,no);}
+  function setOrder(no,c){var f=document.getElementById('f-wo'),d=f&&f.dataset.ready?f.contentDocument:null,el=d&&d.getElementById('orderNo');
+    if(el&&no&&el.value!==no)setV(el,no);
+    if(d&&c){[['address',ctAddr(c)],['dueDate',ctDue(c)],['client',c.customerName||'']].forEach(function(x){var e2=d.getElementById(x[0]);if(e2&&x[1]&&!String(e2.value||'').trim())setV(e2,x[1]);});}}
   function siteSearch(f,id,after){
     var d=f.contentDocument,inp=d&&d.getElementById(id);if(!inp||inp.dataset.erpS)return;inp.dataset.erpS='1';
     var st=d.createElement('style');st.textContent='.erpss{position:absolute;z-index:2147483000;background:#fff;color:#191f28;border:1px solid #c9d2db;border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.18);max-height:340px;overflow:auto;font:13px/1.45 "Noto Sans KR","Malgun Gothic",sans-serif;padding:4px;box-sizing:border-box}'+
@@ -704,26 +721,32 @@ function hdcUp(){
     var items=[],sel=-1,quiet=false,last='';
     function pos(){var r=inp.getBoundingClientRect(),v=d.defaultView;box.style.left=(r.left+v.scrollX)+'px';box.style.top=(r.bottom+v.scrollY+4)+'px';box.style.width=Math.max(r.width,380)+'px';}
     function hide(){box.hidden=true;sel=-1;}
-    function draw(head,no){box.innerHTML='<div class="h'+(no?' no':'')+'">'+esc(head)+'</div>'+items.map(function(o,i){return '<div data-i="'+i+'"'+(i===sel?' class="on"':'')+'><b>'+esc(o.siteName||'')+'</b><small>'+esc([o.orderNo,o.status,o.workOrderDate||o.constructionDate||'',o.customerName].filter(Boolean).join(' · '))+'</small></div>';}).join('');pos();box.hidden=false;}
+    var HEAD='ERP 견적서(계약) 현장 — 고르면 현장명과 오더번호를 넣습니다';
+    function draw(head,no){box.innerHTML='<div class="h'+(no?' no':'')+'">'+esc(head)+'</div>'+items.map(function(o,i){return '<div data-i="'+i+'"'+(i===sel?' class="on"':'')+'><b>'+esc(o.c.siteName||'')+'</b><small>'+esc([o.no?'오더 '+o.no:'오더번호 없음',o.c.customerName,o.c.status,o.c.approvalStatus,o.c.dueDate?'납기 '+o.c.dueDate:''].filter(Boolean).join(' · '))+'</small></div>';}).join('');pos();box.hidden=false;}
+    var autoNo='',autoT;
     async function update(){
       var raw=inp.value,q=norm(raw);if(!q){hide();return;}
-      if(!S.ok){items=[];draw('ERP에 연결되면 ERP 작업지시의 현장명을 찾아 줍니다 (위쪽 ERP 동그라미)',true);return;}
-      var L=(await loadWo(false))||[];if(inp.value!==raw)return;
-      var seen={};items=L.filter(function(o){return o&&(norm(o.siteName).indexOf(q)>=0||norm(o.orderNo).indexOf(q)>=0);})
-        .sort(function(a,b){var x=norm(a.siteName)===q?1:0,y=norm(b.siteName)===q?1:0;return y-x||String(b.workOrderDate||b.updatedAt||b.createdAt||'').localeCompare(String(a.workOrderDate||a.updatedAt||a.createdAt||''));})
-        .filter(function(o){var k=(o.siteName||'')+'|'+(o.orderNo||'');if(seen[k])return false;seen[k]=1;return true;}).slice(0,12);
+      if(!S.ok){items=[];draw('ERP에 연결되면 ERP 견적서(계약)의 현장명을 찾아 줍니다 (위쪽 ERP 동그라미)',true);return;}
+      var L=(await loadCt(false))||[],W=(await loadWo(false))||[];if(inp.value!==raw)return;
+      var seen={};items=L.filter(function(c){return c&&c.status!=='계약실패'&&[c.siteName,c.projectNo,c.siteId,c.orderNo,c.customerName,c.contractNo].some(function(t){return norm(t).indexOf(q)>=0;});})
+        .sort(function(a,b){var x=norm(a.siteName)===q?1:0,y=norm(b.siteName)===q?1:0;return y-x||String(b.contractDate||b.updatedAt||b.createdAt||'').localeCompare(String(a.contractDate||a.updatedAt||a.createdAt||''));})
+        .map(function(c){return {c:c,no:ctOrder(c,W)};})
+        .filter(function(o){var k=(o.c.siteName||'')+'|'+(o.no||o.c.contractNo||'');if(seen[k])return false;seen[k]=1;return true;}).slice(0,12);
       if(sel>=items.length)sel=-1;
-      if(!items.length){draw('ERP 작업지시에 「'+raw.trim()+'」 현장이 없습니다',true);return;}
-      draw('ERP 작업지시 현장 — 고르면 현장명과 오더번호를 넣습니다');
+      if(!items.length){draw('ERP 견적서(계약)에 「'+raw.trim()+'」 현장이 없습니다',true);return;}
+      draw(HEAD);
+      // 현장명을 끝까지 똑같이 적으면 (그 현장이 하나뿐일 때) 고르지 않아도 오더번호를 넣음
+      clearTimeout(autoT);autoT=setTimeout(function(){if(inp.value!==raw)return;var ex=items.filter(function(o){return norm(o.c.siteName)===q;}),nos={};ex.forEach(function(o){if(o.no)nos[o.no]=1;});
+        if(ex.length&&Object.keys(nos).length===1&&ex[0].no!==autoNo){autoNo=ex[0].no;after(ex[0].c,ex[0].no);ioMsg('ERP 견적서 「'+(ex[0].c.siteName||'')+'」 — 오더번호 '+ex[0].no+' 를 넣었습니다.');}},500);
     }
-    function pick(o){if(!o)return;hide();quiet=true;setV(inp,o.siteName||'');quiet=false;after(o);
-      ioMsg('ERP 작업지시 '+(o.orderNo||'')+' · '+(o.siteName||'')+' — 현장명'+(o.orderNo?'·오더번호':'')+'를 넣었습니다.');}
+    function pick(o){if(!o)return;hide();clearTimeout(autoT);autoNo=o.no||'';quiet=true;setV(inp,o.c.siteName||'');quiet=false;after(o.c,o.no);
+      ioMsg('ERP 견적서 '+(o.c.siteName||'')+(o.no?' · 오더 '+o.no:'')+' — 현장명'+(o.no?'·오더번호':'')+'를 넣었습니다.');}
     inp.addEventListener('input',function(){if(quiet)return;sel=-1;update();});
-    inp.addEventListener('focus',function(){if(inp.value.trim()&&S.ok)loadWo(false);});
+    inp.addEventListener('focus',function(){if(S.ok){loadCt(false);loadWo(false);}});
     inp.addEventListener('blur',function(){setTimeout(hide,180);});
     inp.addEventListener('keydown',function(e){if(box.hidden||!items.length)return;
-      if(e.key==='ArrowDown'){sel=Math.min(items.length-1,sel+1);e.preventDefault();draw('ERP 작업지시 현장 — 고르면 현장명과 오더번호를 넣습니다');}
-      else if(e.key==='ArrowUp'){sel=Math.max(0,sel-1);e.preventDefault();draw('ERP 작업지시 현장 — 고르면 현장명과 오더번호를 넣습니다');}
+      if(e.key==='ArrowDown'){sel=Math.min(items.length-1,sel+1);e.preventDefault();draw(HEAD);}
+      else if(e.key==='ArrowUp'){sel=Math.max(0,sel-1);e.preventDefault();draw(HEAD);}
       else if(e.key==='Enter'&&sel>=0){e.preventDefault();pick(items[sel]);}
       else if(e.key==='Escape')hide();});
     box.addEventListener('mousedown',function(e){var t=e.target.closest&&e.target.closest('[data-i]');if(t){e.preventDefault();pick(items[+t.getAttribute('data-i')]);}});
@@ -731,8 +754,8 @@ function hdcUp(){
   }
   function attachSearch(){
     var fw=document.getElementById('f-wo'),fq=document.getElementById('f-qty');
-    try{if(fw&&fw.dataset.ready)siteSearch(fw,'site',function(o){setOrder(o.orderNo);});}catch(e){}
-    try{if(fq&&fq.dataset.ready)siteSearch(fq,'mbqSite',function(o){try{if(window.HDC_qtySite)window.HDC_qtySite();}catch(e){}setTimeout(function(){setOrder(o.orderNo);},50);});}catch(e){}
+    try{if(fw&&fw.dataset.ready)siteSearch(fw,'site',function(c,no){setOrder(no,c);});}catch(e){}
+    try{if(fq&&fq.dataset.ready)siteSearch(fq,'mbqSite',function(c,no){try{if(window.HDC_qtySite)window.HDC_qtySite();}catch(e){}setTimeout(function(){setOrder(no,c);},50);});}catch(e){}
   }
   setInterval(attachSearch,1500);attachSearch();
   // 처음, 창으로 돌아올 때, 5분마다 연결 확인
@@ -752,7 +775,7 @@ document.getElementById('ioExp').onclick=function(){
     var keys={},n=0;
     try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(IO_RE.test(k)){keys[k]=localStorage.getItem(k);n++;}}}catch(e){ioMsg('이 브라우저 저장소를 읽지 못했습니다.');return;}
     var site=ioSite(),d=new Date(),p=function(x){return (x<10?'0':'')+x;};
-    var data={app:'엠보드 업무도구',format:1,ver:'V.1-7',exportedAt:d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes()),site:site,keys:keys};
+    var data={app:'엠보드 업무도구',format:1,ver:'V.1-8',exportedAt:d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes()),site:site,keys:keys};
     var name='엠보드_현장자료_'+(site||'현장').replace(/[\\/:*?"<>|]/g,'_').slice(0,40)+'_'+String(d.getFullYear()).slice(2)+p(d.getMonth()+1)+p(d.getDate())+'.json';
     var blob=new Blob([JSON.stringify(data)],{type:'application/json'}),done='내보냈습니다: '+name+' (항목 '+n+'개). 이 파일을 보내면 받는 사람이 [불러오기]로 똑같이 볼 수 있습니다.';
     // 링크(휴대폰)로 열었을 때는 저장 창으로, 파일로 열었을 때는 바로 내려받기
@@ -822,7 +845,7 @@ show(start);
    웹 주소로 연 경우: [새로고침] */
 (function(){
   if(window.__MB_SWAP)return;
-  var APP_VER=window.__MB_VER||'V.1-7',num=window.__MB_NUM;
+  var APP_VER=window.__MB_VER||'V.1-8',num=window.__MB_NUM;
   try{sessionStorage.removeItem('mb_swap_try');}catch(e){}
   var UPD_URL='https://mboard-tool.pages.dev/mboard/',FIXED='엠보드 업무도구.html';
   var web=/^https?:$/.test(location.protocol);

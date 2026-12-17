@@ -22,7 +22,7 @@ import (
 	"time"
 )
 
-const VERSION = "V.1-7"
+const VERSION = "V.1-8"
 
 //go:embed web/app.html
 var appHTML string
